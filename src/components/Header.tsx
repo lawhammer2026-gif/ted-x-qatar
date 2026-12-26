@@ -1,88 +1,69 @@
 import React, { useState } from 'react';
 import { Globe, Menu, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
-import { getCopy } from '../data/copy';
+import { getUiCopy } from '../data/portfolioData';
 import type { Language } from '../types';
 
 interface HeaderProps {
   lang: Language;
   onToggleLang: () => void;
-  activeView: 'home' | 'admin';
-  onNavigate: (target: 'home' | 'admin', sectionId?: string) => void;
+  onJump: (sectionId: string) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({
-  lang,
-  onToggleLang,
-  activeView,
-  onNavigate,
-}) => {
+export const Header: React.FC<HeaderProps> = ({ lang, onToggleLang, onJump }) => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const t = getCopy(lang);
+  const t = getUiCopy(lang);
 
-  const handleLinkClick = (target: 'home' | 'admin', sectionId?: string) => {
+  const navItems = [
+    { id: 'about', label: t.nav.about },
+    { id: 'skills', label: t.nav.skills },
+    { id: 'projects', label: t.nav.projects },
+    { id: 'services', label: t.nav.services },
+    { id: 'contact', label: t.nav.contact },
+  ];
+
+  const handleClick = (id: string) => {
     setMenuOpen(false);
-    onNavigate(target, sectionId);
+    onJump(id);
   };
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#05070C]/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() => handleLinkClick('home', 'hero')}
-          aria-label="TED X QATAR Home"
-          className="cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-md py-1"
+        <a
+          href="#hero"
+          onClick={(e) => {
+            e.preventDefault();
+            handleClick('hero');
+          }}
+          aria-label="TED X QATAR"
+          className="cursor-pointer whitespace-nowrap shrink-0 rounded-md py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         >
           <BrandMark size="md" />
-        </button>
+        </a>
 
         {/* Zone 2: 5 concise single-line nav links */}
         <nav
           aria-label={lang === 'ar' ? 'التنقل الرئيسي' : 'Primary navigation'}
           className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300"
         >
-          <button
-            type="button"
-            onClick={() => handleLinkClick('home', 'catalog')}
-            className="cursor-pointer whitespace-nowrap shrink-0 transition-colors hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
-          >
-            {t.nav.products}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleLinkClick('home', 'expansion')}
-            className="cursor-pointer whitespace-nowrap shrink-0 transition-colors hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
-          >
-            {t.nav.expansion}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleLinkClick('home', 'brands')}
-            className="cursor-pointer whitespace-nowrap shrink-0 transition-colors hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
-          >
-            {t.nav.brands}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleLinkClick('home', 'contact')}
-            className="cursor-pointer whitespace-nowrap shrink-0 transition-colors hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
-          >
-            {t.nav.contact}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleLinkClick('admin')}
-            className={`cursor-pointer whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded ${
-              activeView === 'admin' ? 'text-sky-400' : 'text-slate-300 hover:text-sky-400'
-            }`}
-          >
-            {t.nav.admin}
-          </button>
+          {navItems.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                handleClick(item.id);
+              }}
+              className="whitespace-nowrap shrink-0 transition-colors hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded"
+            >
+              {item.label}
+            </a>
+          ))}
         </nav>
 
-        {/* Zone 3: 1 primary action (Language Toggle) + Mobile Menu Trigger */}
+        {/* Zone 3: Language toggle + mobile menu button */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
@@ -106,48 +87,25 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Mobile Dropdown Navigation */}
       {menuOpen && (
         <nav
           aria-label={lang === 'ar' ? 'قائمة الجوال' : 'Mobile navigation'}
-          className="md:hidden border-t border-slate-800 bg-[#070C17] px-4 py-4"
+          className="md:hidden border-t border-slate-800 bg-[#070C17] px-4 py-3"
         >
           <div className="flex flex-col gap-1">
-            <button
-              type="button"
-              onClick={() => handleLinkClick('home', 'catalog')}
-              className="flex min-h-[44px] w-full items-center rounded-lg px-3 text-start text-sm font-medium text-slate-200 hover:bg-slate-800/70"
-            >
-              {t.nav.products}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleLinkClick('home', 'expansion')}
-              className="flex min-h-[44px] w-full items-center rounded-lg px-3 text-start text-sm font-medium text-slate-200 hover:bg-slate-800/70"
-            >
-              {t.nav.expansion}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleLinkClick('home', 'brands')}
-              className="flex min-h-[44px] w-full items-center rounded-lg px-3 text-start text-sm font-medium text-slate-200 hover:bg-slate-800/70"
-            >
-              {t.nav.brands}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleLinkClick('home', 'contact')}
-              className="flex min-h-[44px] w-full items-center rounded-lg px-3 text-start text-sm font-medium text-slate-200 hover:bg-slate-800/70"
-            >
-              {t.nav.contact}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleLinkClick('admin')}
-              className="flex min-h-[44px] w-full items-center rounded-lg px-3 text-start text-sm font-medium text-sky-300 hover:bg-slate-800/70"
-            >
-              {t.nav.admin}
-            </button>
+            {navItems.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleClick(item.id);
+                }}
+                className="flex min-h-[44px] w-full items-center rounded-lg px-3 text-start text-sm font-medium text-slate-200 hover:bg-slate-800/70"
+              >
+                {item.label}
+              </a>
+            ))}
           </div>
         </nav>
       )}

@@ -1,88 +1,50 @@
-export type Language = 'en' | 'ar';
-export type Currency = 'IQD' | 'QAR';
+export type Language = 'ar' | 'en';
 
-export type ProductCategory =
-  | 'gpu'
-  | 'cpu'
-  | 'ram'
-  | 'storage'
-  | 'motherboard'
-  | 'case'
-  | 'cooling'
-  | 'psu'
-  | 'accessories';
+export type ProjectCategory = 'all' | 'workstations' | 'hardware' | 'infrastructure' | 'branding';
 
-export type AvailabilityStatus = 'in_stock' | 'out_of_stock' | 'pre_order';
-
-export type SortOption = 'default' | 'price_asc' | 'price_desc' | 'newest' | 'best_sellers';
-
-export interface Product {
+export interface PortfolioProject {
   id: string;
-  name: string;
-  nameAr: string;
-  brand: string;
-  model: string;
-  category: ProductCategory;
-  specs: string[];
-  specsAr: string[];
-  priceIqd: number;
-  priceQar: number;
-  discountPercent: number;
-  contactForPrice: boolean;
-  isReferencePrice: boolean;
-  availability: AvailabilityStatus;
-  imageUrl: string;
-  description: string;
-  descriptionAr: string;
-  isBestSeller: boolean;
-  isNewArrival: boolean;
-  createdAtMs?: number;
+  titleAr: string;
+  titleEn: string;
+  category: Exclude<ProjectCategory, 'all'>;
+  categoryLabelAr: string;
+  categoryLabelEn: string;
+  year: string;
+  clientAr: string;
+  clientEn: string;
+  summaryAr: string;
+  summaryEn: string;
+  detailsAr: string;
+  detailsEn: string;
+  highlightsAr: string[];
+  highlightsEn: string[];
+  tags: string[];
+  image: string;
+  featured?: boolean;
 }
 
-export type InquiryType = 'contact' | 'product' | 'partnership';
-export type InquiryStatus = 'new' | 'reviewed' | 'replied';
-
-export interface Inquiry {
+export interface SkillGroup {
   id: string;
-  type: InquiryType;
+  titleAr: string;
+  titleEn: string;
+  subtitleAr: string;
+  subtitleEn: string;
+  items: string[];
+}
+
+export interface ServiceItem {
+  index: string;
+  titleAr: string;
+  titleEn: string;
+  descAr: string;
+  descEn: string;
+  deliverablesAr: string[];
+  deliverablesEn: string[];
+}
+
+export interface ContactDraft {
   fullName: string;
   email: string;
-  company?: string;
-  productId?: string;
-  productName?: string;
-  currency: Currency;
+  subject: string;
   message: string;
-  status: InquiryStatus;
-  createdAtMs?: number;
-}
-
-export interface SiteSettings {
-  heroHeadlineEn: string;
-  heroHeadlineAr: string;
-  heroSubtitleEn: string;
-  heroSubtitleAr: string;
-  expansionBannerEn: string;
-  expansionBannerAr: string;
-  expansionLocationEn: string;
-  expansionLocationAr: string;
-  expansionMessageEn: string;
-  expansionMessageAr: string;
-  expansionOpeningDate: string; // ISO date string YYYY-MM-DD or '' for TBD
-}
-
-export interface CategoryMeta {
-  id: ProductCategory | 'all';
-  labelEn: string;
-  labelAr: string;
-  subtitleEn: string;
-  subtitleAr: string;
-}
-
-export interface CountdownParts {
-  active: boolean;
-  days: number;
-  hours: number;
-  minutes: number;
-  seconds: number;
-  isPast: boolean;
 }
