@@ -1,0 +1,217 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'lawhammer2026@gmail.com' ||
+        request.auth.token.email == 'muhammdkhalil90@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidStringArray(arr, maxItems) {
+      return arr is list &&
+        arr.size() <= maxItems &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 240));
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['gpu', 'cpu', 'ram', 'storage', 'motherboard', 'case', 'cooling', 'psu', 'accessories'];
+    }
+
+    function isValidAvailability(avail) {
+      return avail in ['in_stock', 'out_of_stock', 'pre_order'];
+    }
+
+    function isValidProduct(data) {
+      return isValidString(data.name, 2, 160) &&
+        isValidString(data.nameAr, 2, 160) &&
+        isValidString(data.brand, 1, 80) &&
+        isValidString(data.model, 1, 120) &&
+        isValidCategory(data.category) &&
+        isValidStringArray(data.specs, 8) &&
+        isValidStringArray(data.specsAr, 8) &&
+        (data.priceIqd is int || data.priceIqd is float) &&
+        data.priceIqd >= 0 && data.priceIqd <= 500000000 &&
+        (data.priceQar is int || data.priceQar is float) &&
+        data.priceQar >= 0 && data.priceQar <= 5000000 &&
+        (data.discountPercent is int || data.discountPercent is float) &&
+        data.discountPercent >= 0 && data.discountPercent <= 90 &&
+        data.contactForPrice is bool &&
+        data.isReferencePrice is bool &&
+        isValidAvailability(data.availability) &&
+        isValidString(data.imageUrl, 0, 600) &&
+        isValidString(data.description, 0, 1500) &&
+        isValidString(data.descriptionAr, 0, 1500) &&
+        data.isBestSeller is bool &&
+        data.isNewArrival is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.type in ['contact', 'product', 'partnership'] &&
+        isValidString(data.fullName, 2, 120) &&
+        isValidString(data.email, 5, 160) &&
+        data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+        isValidOptionalString(data, 'company', 160) &&
+        isValidOptionalString(data, 'productId', 128) &&
+        isValidOptionalString(data, 'productName', 180) &&
+        data.currency in ['IQD', 'QAR'] &&
+        isValidString(data.message, 5, 2000) &&
+        data.status in ['new', 'reviewed', 'replied'] &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidSiteSettings(data) {
+      return isValidString(data.heroHeadlineEn, 2, 200) &&
+        isValidString(data.heroHeadlineAr, 2, 200) &&
+        isValidString(data.heroSubtitleEn, 2, 400) &&
+        isValidString(data.heroSubtitleAr, 2, 400) &&
+        isValidString(data.expansionBannerEn, 2, 200) &&
+        isValidString(data.expansionBannerAr, 2, 200) &&
+        isValidString(data.expansionLocationEn, 2, 200) &&
+        isValidString(data.expansionLocationAr, 2, 200) &&
+        isValidString(data.expansionMessageEn, 2, 500) &&
+        isValidString(data.expansionMessageAr, 2, 500) &&
+        isValidString(data.expansionOpeningDate, 0, 40) &&
+        data.updatedAt is timestamp;
+    }
+
+    // Products: public read, admin-only write
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if resource.data.category in ['gpu', 'cpu', 'ram', 'storage', 'motherboard', 'case', 'cooling', 'psu', 'accessories'];
+      allow create: if isAdmin() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().keys().hasAll([
+          'name', 'nameAr', 'brand', 'model', 'category', 'specs', 'specsAr',
+          'priceIqd', 'priceQar', 'discountPercent', 'contactForPrice',
+          'isReferencePrice', 'availability', 'imageUrl', 'description',
+          'descriptionAr', 'isBestSeller', 'isNewArrival', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'name', 'nameAr', 'brand', 'model', 'category', 'specs', 'specsAr',
+          'priceIqd', 'priceQar', 'discountPercent', 'contactForPrice',
+          'isReferencePrice', 'availability', 'imageUrl', 'description',
+          'descriptionAr', 'isBestSeller', 'isNewArrival', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidProduct(incoming()) &&
+        isAdmin() &&
+        isValidId(productId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'nameAr', 'brand', 'model', 'category', 'specs', 'specsAr',
+          'priceIqd', 'priceQar', 'discountPercent', 'contactForPrice',
+          'isReferencePrice', 'availability', 'imageUrl', 'description',
+          'descriptionAr', 'isBestSeller', 'isNewArrival', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Inquiries: public create (strictly validated), admin-only read/update/delete (PII protection)
+    match /inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin() && resource.data.status in ['new', 'reviewed', 'replied'];
+      allow create: if isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().keys().hasAll([
+          'type', 'fullName', 'email', 'currency', 'message', 'status', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'type', 'fullName', 'email', 'company', 'productId', 'productName',
+          'currency', 'message', 'status', 'createdAt'
+        ]) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidInquiry(incoming()) &&
+        isAdmin() &&
+        isValidId(inquiryId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    // Site settings: public get of 'site' document, admin-only write
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'site';
+      allow list: if false;
+      allow create: if isAdmin() &&
+        settingId == 'site' &&
+        isValidSiteSettings(incoming()) &&
+        incoming().keys().hasAll([
+          'heroHeadlineEn', 'heroHeadlineAr', 'heroSubtitleEn', 'heroSubtitleAr',
+          'expansionBannerEn', 'expansionBannerAr', 'expansionLocationEn', 'expansionLocationAr',
+          'expansionMessageEn', 'expansionMessageAr', 'expansionOpeningDate', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'heroHeadlineEn', 'heroHeadlineAr', 'heroSubtitleEn', 'heroSubtitleAr',
+          'expansionBannerEn', 'expansionBannerAr', 'expansionLocationEn', 'expansionLocationAr',
+          'expansionMessageEn', 'expansionMessageAr', 'expansionOpeningDate', 'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidSiteSettings(incoming()) &&
+        isAdmin() &&
+        settingId == 'site' &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroHeadlineEn', 'heroHeadlineAr', 'heroSubtitleEn', 'heroSubtitleAr',
+          'expansionBannerEn', 'expansionBannerAr', 'expansionLocationEn', 'expansionLocationAr',
+          'expansionMessageEn', 'expansionMessageAr', 'expansionOpeningDate', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Admin UID registry: self-read only, no client writes
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

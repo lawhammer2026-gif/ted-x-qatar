@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Computer hardware and gaming component catalog entry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "nameAr": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "gpu",
+            "cpu",
+            "ram",
+            "storage",
+            "motherboard",
+            "case",
+            "cooling",
+            "psu",
+            "accessories"
+          ]
+        },
+        "specs": { "type": "array", "description": "Up to 8 technical specification lines in English." },
+        "specsAr": { "type": "array", "description": "Up to 8 technical specification lines in Arabic." },
+        "priceIqd": { "type": "number", "description": "Indicative or confirmed price in Iraqi Dinar." },
+        "priceQar": { "type": "number", "description": "Indicative or confirmed price in Qatari Riyal." },
+        "discountPercent": { "type": "number", "description": "Discount percentage from 0 to 90." },
+        "contactForPrice": { "type": "boolean" },
+        "isReferencePrice": { "type": "boolean" },
+        "availability": {
+          "type": "string",
+          "enum": ["in_stock", "out_of_stock", "pre_order"]
+        },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "descriptionAr": { "type": "string", "maxLength": 1500 },
+        "isBestSeller": { "type": "boolean" },
+        "isNewArrival": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "nameAr",
+        "brand",
+        "model",
+        "category",
+        "specs",
+        "specsAr",
+        "priceIqd",
+        "priceQar",
+        "discountPercent",
+        "contactForPrice",
+        "isReferencePrice",
+        "availability",
+        "imageUrl",
+        "description",
+        "descriptionAr",
+        "isBestSeller",
+        "isNewArrival",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Customer contact, product inquiry, or business partnership request containing PII.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["contact", "product", "partnership"] },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "company": { "type": "string", "maxLength": 160 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 180 },
+        "currency": { "type": "string", "enum": ["IQD", "QAR"] },
+        "message": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "replied"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "fullName", "email", "currency", "message", "status", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Configurable hero copy and Iraq expansion announcement settings.",
+      "type": "object",
+      "properties": {
+        "heroHeadlineEn": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "heroHeadlineAr": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "heroSubtitleEn": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "heroSubtitleAr": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "expansionBannerEn": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "expansionBannerAr": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "expansionLocationEn": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "expansionLocationAr": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "expansionMessageEn": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "expansionMessageAr": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "expansionOpeningDate": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "heroHeadlineEn",
+        "heroHeadlineAr",
+        "heroSubtitleEn",
+        "heroSubtitleAr",
+        "expansionBannerEn",
+        "expansionBannerAr",
+        "expansionLocationEn",
+        "expansionLocationAr",
+        "expansionMessageEn",
+        "expansionMessageAr",
+        "expansionOpeningDate",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized staff UID record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable hardware product catalog managed by administrators."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Customer inquiries and partnership leads (public create, admin-only read/update/delete)."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Homepage banner and Iraq expansion announcement settings."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Explicit administrator UID allowlist."
+    }
+  }
+}

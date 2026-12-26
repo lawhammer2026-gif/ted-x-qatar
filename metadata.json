@@ -1,0 +1,6 @@
+{
+  "name": "TED X QATAR",
+  "description": "Premium international technology supplier specializing in computer hardware, PC components, gaming technology, and professional computing solutions across Qatar and upcoming expansion to Baghdad, Iraq.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
